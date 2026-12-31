@@ -3,7 +3,7 @@ const chapterNumber=title=>title.match(/^\s*(\d+(?:\.\d+)*|[IVXLCDM]+)[.)]\s+/)?
 const titleKey=title=>title.normalize('NFKD').replace(/\p{M}/gu,'').toLocaleLowerCase().replace(/^\s*(?:\d+(?:\.\d+)*|[ivxlcdm]+)[.)]\s+/,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 let navigationVersion=0,navRows=new Map(),jumpSerial=0,selectedJump=null,timelineChapters=[];
 let timelineNumbersMode='above';try{if(localStorage.getItem('folio.timelineNumbersMode')==='inside')timelineNumbersMode='inside';}catch{}
-const timelineSetting=document.createElement('div');timelineSetting.className='setting-row';timelineSetting.innerHTML='<label for="timelineNumbersMode">Čísla kapitol na časové ose</label><select id="timelineNumbersMode"><option value="above">Těsně nad tenkou osou</option><option value="inside">Uvnitř časové osy</option></select>';
+const timelineSetting=document.createElement('div');timelineSetting.className='setting-row';timelineSetting.innerHTML='<label for="timelineNumbersMode" data-i18n="timelineNumbersLabel"></label><select id="timelineNumbersMode"><option value="above" data-i18n="timelineAbove"></option><option value="inside" data-i18n="timelineInside"></option></select>';
 $('settings').insertBefore(timelineSetting,$('settings').querySelector('h3'));$('timelineNumbersMode').value=timelineNumbersMode;document.body.classList.toggle('timeline-inside',timelineNumbersMode==='inside');
 $('timelineNumbersMode').onchange=()=>{timelineNumbersMode=$('timelineNumbersMode').value;document.body.classList.toggle('timeline-inside',timelineNumbersMode==='inside');try{localStorage.setItem('folio.timelineNumbersMode',timelineNumbersMode);}catch{storageNotice();}tickKey='';updateTimeline();};
 function prepareNavigation(){
@@ -25,7 +25,7 @@ function currentHeading(){
 }
 function renderNav(){
  const sc=$('navScroll'),start=Math.max(0,Math.floor(sc.scrollTop/42)-4),end=Math.min(navItems.length,start+Math.ceil(sc.clientHeight/42)+8),current=currentHeading();followCurrentChapter(current);
- $('crumb').textContent=current?.title||'Začátek dokumentu';
+ $('crumb').textContent=current?.title||tr('docStart');
  const keep=new Set();for(let i=start;i<end;i++){
   const item=navItems[i],key=navigationVersion+':'+tab+':'+i;keep.add(key);let row=navRows.get(key);
   if(!row){const button=document.createElement('button');button.type='button';row={button,item:null};navRows.set(key,row);$('navInner').append(button);button.onclick=()=>{const target=row.item;if(tab==='links'&&target.href?.startsWith('#'))anchor(target.href);else jump(target.block,target.id);};}
@@ -36,7 +36,7 @@ function renderNav(){
  for(const [key,row]of navRows)if(!keep.has(key)){row.button.remove();navRows.delete(key);}
 }
 async function jump(i,id){
- if(!Number.isInteger(i)||i<0||i>=data.blocks.length)return notify('Cíl odkazu se nepodařilo jednoznačně najít.');
+ if(!Number.isInteger(i)||i<0||i>=data.blocks.length)return notify(tr('linkUnresolved'));
  const serial=++jumpSerial;setNav(false);readingTouched=true;fullscreenReturnAnchor=null;revealBlock(i);jumping=true;selectedJump=i;
  try{
   // First materialize the destination using current height estimates. Then keep
@@ -54,7 +54,7 @@ async function jump(i,id){
 }
 for(const type of ['wheel','touchstart','pointerdown','keydown'])vp.addEventListener(type,()=>{if(jumping){jumpSerial++;jumping=false;selectedJump=null;}},{passive:true});
 function updateTimeline(){
- ensureAxis();const ratio=axisRatio({...getAnchor(),end:vp.scrollTop>0&&vp.scrollTop+vp.clientHeight>=vp.scrollHeight-2});$('progress').style.width=ratio*100+'%';$('position').textContent=Math.round(ratio*100)+' %';$('timelineBadge').textContent=Math.round(ratio*100)+' %';$('timeline').setAttribute('aria-valuenow',Math.round(ratio*100));updateBookmark();
+ ensureAxis();const ratio=axisRatio({...getAnchor(),end:vp.scrollTop>0&&vp.scrollTop+vp.clientHeight>=vp.scrollHeight-2});$('progress').style.width=ratio*100+'%';$('position').textContent=pct(ratio*100);$('timelineBadge').textContent=pct(ratio*100);$('timeline').setAttribute('aria-valuenow',Math.round(ratio*100));updateBookmark();
  const canvas=$('chapterTicks'),width=canvas.clientWidth,height=canvas.clientHeight,ink=getComputedStyle(document.body).getPropertyValue('--ink'),key=[width,height,axisSignature,pdfEpoch,navigationVersion,timelineNumbersMode,ink].join(':');if(key===tickKey)return;tickKey=key;
  canvas.width=Math.round(width*devicePixelRatio);canvas.height=Math.round(height*devicePixelRatio);const c=canvas.getContext('2d');c.scale(devicePixelRatio,devicePixelRatio);c.font='10px system-ui';c.textBaseline='top';c.fillStyle=ink;
  timelineChapters=[];let labelRight=-1;
@@ -64,5 +64,5 @@ function updateTimeline(){
  }
 }
 function nearestChapter(x){let nearest=null,distance=Infinity;for(const item of timelineChapters){const d=Math.abs(item.x-x);if(d<distance){nearest=item;distance=d;}}return{item:nearest,distance};}
-timeline.onpointermove=e=>{if(timeline.hasPointerCapture(e.pointerId)){seek(e);return;}const {item}=nearestChapter(e.clientX-timeline.getBoundingClientRect().left);timeline.title=item?item.heading.title+' · klikni na značku kapitoly':'';};
+timeline.onpointermove=e=>{if(timeline.hasPointerCapture(e.pointerId)){seek(e);return;}const {item}=nearestChapter(e.clientX-timeline.getBoundingClientRect().left);timeline.title=item?item.heading.title+tr('timelineHint'):'';};
 timeline.onpointerdown=e=>{const rect=timeline.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,label=timelineChapters.find(item=>item.label&&x>=item.label.left-1&&x<=item.label.right+1&&y>=item.label.top&&y<item.label.bottom);const {item,distance}=nearestChapter(x);const target=label||(distance<6?item:null);if(target){jump(target.heading.block,target.heading.id);return;}timeline.setPointerCapture(e.pointerId);seek(e);};

@@ -1,4 +1,4 @@
-const {chromium}=require(process.env.FOLIO_PLAYWRIGHT || 'playwright');
+const {chromium}=require('C:/Users/fajkp/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
 const fs=require('fs'),path=require('path'),assert=require('assert'),{pathToFileURL}=require('url');
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
@@ -8,8 +8,8 @@ const fs=require('fs'),path=require('path'),assert=require('assert'),{pathToFile
  await page.goto(pathToFileURL(path.resolve('Folio_Universal.html')).href);await page.waitForFunction(()=>window.folioMetrics);
  await page.locator('#file').setInputFiles('test-results/sample.pdf');
  await page.waitForFunction(()=>documentName==='sample.pdf'&&!opening,{},{timeout:60000});await page.waitForTimeout(1000);
- assert.equal(await page.evaluate(()=>pdfDocument.numPages),2);assert(await page.locator('canvas[aria-label="Strana 1"]').count());
- assert(!(await page.locator('#visible').innerText()).includes('nepodařilo'));
+ assert.equal(await page.evaluate(()=>pdfDocument.numPages),2);assert(await page.locator('canvas[aria-label="Page 1"]').count());
+ assert(!/Could not render|nepodařilo/i.test(await page.locator('#visible').innerText()));
  await page.screenshot({path:'test-results/pdf.png'});
  await page.locator('[data-tab=search]').click();await page.locator('#query').fill('albatross');await page.waitForTimeout(400);assert(await page.locator('.navrow').count());await page.locator('.navrow').first().click();await page.waitForTimeout(300);assert(await page.locator('mark').count());
  await page.locator('[data-tab=toc]').click();
